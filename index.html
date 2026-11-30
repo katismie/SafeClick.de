@@ -71,7 +71,7 @@ model-viewer::part(default-progress-bar){display:none}
 <header class="header"><a class="header-brand" href="#" aria-label="SafeClick Startseite">SafeClick</a>
 <button class="menu-toggle" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="navigation"><span class="menu-line" aria-hidden="true"></span><span class="menu-line" aria-hidden="true"></span></button>
 <nav class="nav" id="navigation" aria-label="Hauptnavigation">
-<a href="#intro" data-scene-target="0">Intro</a><a href="#bedienung" data-scene-target="4">Funktionsweise</a><a href="#produkt" data-scene-target="8">Produkt</a><button class="cta price-cta" type="button" aria-haspopup="dialog" data-open-prices>Preis erfahren</button>
+<a href="#intro" data-scene-target="0">Intro</a><a href="#bedienung" data-scene-target="4">Funktionsweise</a><a href="#produkt" data-scene-target="8">Produkt</a><button class="cta price-cta" type="button" aria-haspopup="dialog" data-open-prices>Preise &amp; Reservierung</button>
 </nav>
 </header>
 
@@ -121,7 +121,7 @@ model-viewer::part(default-progress-bar){display:none}
   </div>
   <p class="color-name" role="status" aria-live="polite">Silber</p>
  </div>
- <button class="cta price-cta showcase-price" type="button" aria-haspopup="dialog" data-open-prices>Preis erfahren</button>
+ <button class="cta price-cta showcase-price" type="button" aria-haspopup="dialog" data-open-prices>Preise &amp; Reservierung</button>
  </div>
 </section>
 <section class="technical-specs" id="technische-eigenschaften" aria-labelledby="specs-title">
@@ -186,17 +186,23 @@ model-viewer::part(default-progress-bar){display:none}
  <form method="dialog"><button class="price-close" type="submit" aria-label="Preise schließen" autofocus>×</button></form>
  <h2 id="prices-title">Preise &amp; Abonnement</h2>
  <p class="price-intro">Ein Gerät. Ein Tarif. Ganz einfach.</p>
+ <p class="price-intro">SafeClick befindet sich derzeit in der Entwicklung und ist noch nicht erhältlich. Die folgenden Preise und Leistungen sind geplant.</p>
  <div class="price-panel">
   <dl class="price-breakdown">
-   <div><dt>SafeClick Gerät <small>Einmaliger Kaufpreis</small></dt><dd><strong>50 €</strong></dd></div>
-   <div><dt>Mobilfunk-Abonnement <small>Monatliche Gebühr</small></dt><dd><strong>3 €</strong><small>pro Monat</small></dd></div>
+   <div><dt>SafeClick Gerät <small>Einmaliger Gerätepreis</small></dt><dd><strong>49,99 €</strong><small>inkl. MwSt.</small></dd></div>
+   <div><dt>SafeClick Abonnement <small>Mobilfunk und geplante 24/7-Notrufleitstelle</small></dt><dd><strong>5,99 €</strong><small>pro Monat, inkl. MwSt.</small></dd></div>
   </dl>
-  <div class="price-total"><p>Gesamtkosten im ersten Jahr</p><strong>86 €</strong><p>50 € Gerät + 12 × 3 € Abonnement</p></div>
+  <div class="price-total"><p>Geplante Gesamtkosten bei 12 Monaten Nutzung</p><strong>121,87 €</strong><p>49,99 € Gerät + 12 × 5,99 € Abonnement, inkl. MwSt., ggf. zzgl. Versand.</p></div>
   <ul class="price-benefits">
-   <li>Einheitlicher Tarif für alle Nutzer</li>
-   <li>Eigenständige Mobilfunkverbindung</li>
-   <li>Keine unterschiedlichen Tarifpakete</li>
+   <li>Eigenständige Mobilfunkverbindung inklusive SIM</li>
+    <li>Geplante professionelle Notruf- und Serviceleitstellenanbindung rund um die Uhr</li>
+    <li>Geplant: keine Mindestvertragslaufzeit, monatlich kündbar</li>
   </ul>
+   <p>Die Versandkosten stehen noch nicht fest und werden vor einer verbindlichen Bestellung angegeben. Die Leitstellenanbindung und der Abopreis stehen unter dem Vorbehalt der technischen und wirtschaftlichen Umsetzung.</p>
+   <div class="reservation-preview" style="text-align:center;margin-top:24px">
+    <button class="cta" type="button" disabled aria-describedby="reservation-status" style="white-space:normal;max-width:100%;opacity:.65;cursor:not-allowed;transform:none">Jetzt unverbindlich reservieren</button>
+    <p id="reservation-status" style="font-size:.875em;margin:12px 0 0">Die Reservierung ist noch nicht verfügbar. Es werden derzeit keine Reservierungsdaten erfasst. Nach Freischaltung: kostenlos, keine Zahlung und keine Kaufverpflichtung.</p>
+   </div>
  </div>
 </dialog>
 <p data-cookie-feedback role="status"></p>
