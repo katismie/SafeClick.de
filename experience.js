@@ -18,6 +18,21 @@ const lifestyle=document.querySelector('.lifestyle-stage'),lifestylePhoto=lifest
 const lifestylePin=lifestyle.querySelector('.lifestyle-pin');
 const lifestyleCopies=[...lifestyle.querySelectorAll('.lifestyle-copy')];
 const slidePhotos=[...lifestyle.querySelectorAll('.lifestyle-frames img')];
+// Load all carousel slides as the section approaches, including slides outside its horizontal clip.
+function loadLifestylePhotos(){
+ slidePhotos.forEach(photo=>{photo.loading='eager'});
+}
+if(!('IntersectionObserver' in window)){
+ loadLifestylePhotos();
+}else{
+ const photoObserver=new IntersectionObserver(([entry])=>{
+  if(!entry.isIntersecting)return;
+  loadLifestylePhotos();
+  photoObserver.disconnect();
+ },{rootMargin:matchMedia('(width <= 760px)').matches?'750px 0px':'1500px 0px'});
+ photoObserver.observe(lifestyle);
+}
+
 const slideButtons=[...lifestyle.querySelectorAll('[data-slide-step]')];
 const slideCount=lifestyle.querySelector('.lifestyle-count');
 let activeSlide=0, slideTouch=null, lastHorizontalWheel=-Infinity;
@@ -85,7 +100,7 @@ heroModel.interpolationDecay=0;
 heroModel.setAttribute('min-camera-orbit','auto auto 0.01m');heroModel.setAttribute('max-camera-orbit','auto auto 1m');
 heroModel.addEventListener('load',()=>{heroModel.animationName='Device workflow';heroModel.pause();heroModel.currentTime=0});
 const openingPhoto=document.querySelector('.opening-photo');
-const openingStage=openingPhoto?.parentElement;
+const openingStage=openingPhoto?.closest('.opening-stage');
 const firstScene=openingPhoto?-1:0;
 function openingHeight(){return openingStage?.offsetHeight??0}
 let phase=0,angle=0,frameState=firstScene,targetState=firstScene,raf=0,lastFrame=0,lastWrite=0,mouseX=0,mouseY=0,mouseTargetX=0,mouseTargetY=0,needsPaint=true,lastSceneScroll=null,heroEntrance=null;
