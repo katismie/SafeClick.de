@@ -146,6 +146,7 @@ function paint(state){
   openingPhoto.style.visibility=transitioning?'visible':'hidden';
   const photoOpacity=1-smooth(.44,.7,reveal);
   openingPhoto.style.opacity=String(photoOpacity);
+  openingStage.style.setProperty('--opening-photo-opacity',String(photoOpacity));
   const headerChannel=Math.round(255*photoOpacity);
   const screen=brand.closest('.screen');
   screen.style.setProperty('--opening-header-color',`rgb(${headerChannel} ${headerChannel} ${headerChannel})`);
