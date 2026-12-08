@@ -131,7 +131,8 @@ function paint(state){
  frameState=state;const t=Math.max(0,Math.min(1,state)),rect=slot.getBoundingClientRect(),vh=sceneHeight(),vw=document.documentElement.clientWidth;
  const heroY=rect.top+scrollY-openingHeight();const mobile=vw<=760;
  const operation=smooth(3,4,state);
- const workflowExit=photoReady&&state>6?Math.min(0,workflow.getBoundingClientRect().top):0;
+ // Follow the sticky workflow as it starts leaving the viewport, including before the final scene ends.
+ const workflowExit=state>=4?Math.max(-vh,Math.min(0,workflow.getBoundingClientRect().top)):0;
  const end={left:mobile?vw*.025:vw*.12,top:mobile?interpolate(vh*.09,vh*.2,operation):interpolate(vh*.12,vh*.16,operation),width:mobile?vw*.95:vw*.76,height:mobile?vh*.43:vh*.76};
  // Keep the WebGL viewport constant during scrolling. Only the compositor layer moves/scales.
  let visualHeight=interpolate(Math.max(80,rect.height-86)*1.09,end.height,t);
@@ -183,7 +184,7 @@ function paint(state){
  layer.style.left='0px';layer.style.top='0px';
  layer.style.width=`${end.width}px`;layer.style.height=`${end.height}px`;
  layer.style.transform=`translate3d(${centerX-end.width/2}px,${centerY-end.height/2}px,0) scale(${scale})`;
- layer.style.opacity=(photoReady&&state>6&&workflow.getBoundingClientRect().bottom<=0)||scrollY>specsTop()+vh*.65?'0':String(modelOpacity);
+ layer.style.opacity=String(modelOpacity*(1-smooth(vh*.25,vh*.7,-workflowExit)));
  const spin=Math.max(0,Math.min(2,state-1));
  angle=interpolate(interpolate(0,-8,t)-35*Math.sin(spin*Math.PI),0,operation);
  const pointerGain=smooth(.9,1,state)*(photoReady?1-smooth(5.8,6,state):1);
