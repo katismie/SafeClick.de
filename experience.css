@@ -298,3 +298,10 @@ footer.site-footer{padding-top:40px}
 .specs-list details[data-expanded="false"] summary::after{transform:translateY(-70%) rotate(45deg)}
 .specs-list details[data-expanded="true"] summary::after{transform:translateY(-25%) rotate(225deg)}
 @media(prefers-reduced-motion:reduce){.specs-list summary::after{transition:none}}
+
+/* Keep each desktop scene in view while its animation follows the scrollbar. */
+.scene-track{display:contents}
+@media(width > 760px){
+ .scene-track{display:block;height:300svh}
+ .scene-track > :is(.story,.workflow){position:sticky;top:0}
+}

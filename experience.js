@@ -9,7 +9,8 @@ heroModel.addEventListener('progress',e=>showProgress(e.detail.totalProgress));h
 /* One persistent product: hero → enlarged story → reverse. */
 const story=document.querySelector('.story'),cards=[...document.querySelectorAll('.glass-card')],slot=document.querySelector('.product'),heading=document.querySelector('.heading'),heroCopy=document.querySelector('.copy'),title=document.querySelector('h1'),brand=document.querySelector('.header-brand');
 const workflow=document.querySelector('.workflow'),stepPanels=[...document.querySelectorAll('.workflow-panel')];
-function workflowTop(){return workflow.getBoundingClientRect().top+scrollY}
+const desktopScroll=matchMedia('(width > 760px)');
+function trackTop(section){return (desktopScroll.matches?section.parentElement:section).getBoundingClientRect().top+scrollY}
 const heroPicker=document.querySelector('.hero-color-picker');
 const specsSection=document.querySelector('.technical-specs'),showcaseSection=document.querySelector('.product-showcase'),showcaseModel=document.querySelector('#showcase-model');
 function specsTop(){return specsSection.getBoundingClientRect().top+scrollY}
@@ -103,7 +104,7 @@ const openingPhoto=document.querySelector('.opening-photo');
 const openingStage=openingPhoto?.closest('.opening-stage');
 const firstScene=openingPhoto?-1:0;
 function openingHeight(){return openingStage?.offsetHeight??0}
-let phase=0,angle=0,frameState=firstScene,targetState=firstScene,raf=0,lastFrame=0,lastWrite=0,mouseX=0,mouseY=0,mouseTargetX=0,mouseTargetY=0,needsPaint=true,lastSceneScroll=null,heroEntrance=null;
+let phase=0,angle=0,frameState=firstScene,targetState=firstScene,raf=0,lastFrame=0,lastScrollY=scrollY,mouseX=0,mouseY=0,mouseTargetX=0,mouseTargetY=0,needsPaint=true,heroEntrance=null;
 const nativeTouchScroll=matchMedia('(pointer: coarse)');
 const motionReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let savedView=null;
@@ -124,7 +125,6 @@ window.addEventListener('pagehide', () => {
 
 
 function sceneHeight(){return document.querySelector('.screen').clientHeight}
-function storyTop(){return story.getBoundingClientRect().top+scrollY}
 function interpolate(a,b,t){return a+(b-a)*t}
 
 function paint(state){
@@ -132,7 +132,7 @@ function paint(state){
  frameState=state;const t=Math.max(0,Math.min(1,state)),rect=slot.getBoundingClientRect(),vh=sceneHeight(),vw=document.documentElement.clientWidth;
  const heroY=rect.top+scrollY-openingHeight();const mobile=vw<=760;
  const operation=smooth(3,4,state);
- const workflowExit=photoReady&&state>6?Math.min(0,workflowTop()-scrollY):0;
+ const workflowExit=photoReady&&state>6?Math.min(0,workflow.getBoundingClientRect().top):0;
  const end={left:mobile?vw*.025:vw*.12,top:mobile?interpolate(vh*.09,vh*.2,operation):interpolate(vh*.12,vh*.16,operation),width:mobile?vw*.95:vw*.76,height:mobile?vh*.43:vh*.76};
  // Keep the WebGL viewport constant during scrolling. Only the compositor layer moves/scales.
  let visualHeight=interpolate(Math.max(80,rect.height-86)*1.09,end.height,t);
@@ -239,10 +239,57 @@ function updateSteps(state){
  workflow.dataset.step=String(selectedStep);
  document.querySelectorAll('[data-goto-step]').forEach(button=>{const active=Number(button.dataset.gotoStep)===selectedStep;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
 }
-function sceneScroll(state){const start=openingHeight();if(state<0)return start*(1+state);const before=start+(storyTop()-start)*Math.min(1,state)+(workflowTop()-storyTop())*smooth(3,4,state);return before+(photoReady?(lifestyleTop()-workflowTop())*smooth(6,7,state)+sceneHeight()*(smooth(7,8,state)+smooth(8,9,state)):(specsTop()-workflowTop())*smooth(6,7,state))}
+function sceneLayout(){
+ return {
+  desktop:desktopScroll.matches,
+  opening:openingHeight(),
+  story:trackTop(story),
+  workflow:trackTop(workflow),
+  next:photoReady?lifestyleTop():specsTop(),
+  height:sceneHeight()
+ };
+}
+function sceneScroll(state,layout=sceneLayout()){
+ const {desktop,opening,story,workflow,next,height}=layout;
+ if(state<0)return opening*(1+state);
+ if(state<1)return interpolate(opening,story,state);
+ if(state<4)return interpolate(story,workflow,desktop?(state-1)/3:smooth(3,4,state));
+ if(state<7)return interpolate(workflow,next,desktop?(state-4)/3:smooth(6,7,state));
+ if(desktop)return next+height*(state-7);
+ return next+height*(smooth(7,8,state)+smooth(8,9,state));
+}
+function syncNativeScroll(){
+ const top=scrollY;
+ if(top===lastScrollY||restoring)return;
+ lastScrollY=top;
+ menuTransition=null;
+ photoGestureUntil=openingGestureUntil=0;
+ if(specsJumpTarget!==null&&Math.abs(top-specsJumpTarget)<2)specsJumpTarget=null;
+ const layout=sceneLayout();
+ let low=firstScene,high=sceneEnd();
+ if(top<=0)high=low;
+ else if(top>=sceneScroll(high,layout)-.5)low=high;
+ else if(Math.abs(top-layout.opening)<.5)low=high=0;
+ else if(Math.abs(top-sceneScroll(frameState,layout))<.5)low=high=frameState;
+ else{
+  // Resolve the current scene from the native position without scrolling back.
+  for(let i=0;i<16;i++){
+   const mid=(low+high)/2;
+   if(sceneScroll(mid,layout)<top)low=mid;
+   else high=mid;
+  }
+ }
+ targetState=frameState=(low+high)/2;
+ schedulePaint();
+}
+function writeSceneScroll(top){
+ if(Math.abs(scrollY-top)>.5)window.scrollTo({top,behavior:'instant'});
+ lastScrollY=scrollY;
+}
 let menuTransition=null,specsJumpTarget=null,photoGestureUntil=0,openingGestureUntil=0;
 function schedulePaint(){needsPaint=true;if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){
+ syncNativeScroll();
  const dt=lastFrame?Math.min(40,now-lastFrame):16;lastFrame=now;
  const distance=targetState-frameState;
  const step=motionReduced?distance:Math.sign(distance)*Math.min(Math.abs(distance)*(1-Math.exp(-dt/160)),.022*dt/16);
@@ -259,7 +306,7 @@ function tick(now){
  const pointerChanged=Math.abs(dx)>.001||Math.abs(dy)>.001;
  const follow=1-Math.exp(-dt/110);
  mouseX=pointerChanged?mouseX+dx*follow:mouseTargetX;mouseY=pointerChanged?mouseY+dy*follow:mouseTargetY;
- if(sceneChanged||navigationScroll!==null){const top=navigationScroll??sceneScroll(state);lastSceneScroll=top;lastWrite=now;if(Math.abs(scrollY-top)>.5)window.scrollTo({top,behavior:'instant'})}
+ if(sceneChanged||navigationScroll!==null)writeSceneScroll(navigationScroll??sceneScroll(state));
  if(sceneChanged||pointerChanged||needsPaint){needsPaint=false;paint(state)}
  if(menuTransition||Math.abs(targetState-frameState)>.0001||Math.abs(mouseTargetX-mouseX)>.001||Math.abs(mouseTargetY-mouseY)>.001||needsPaint)raf=requestAnimationFrame(tick);
  else{raf=0;lastFrame=0}
@@ -340,39 +387,10 @@ window.addEventListener('resize',()=>{
  if(width===layoutWidth&&Math.abs(height-layoutHeight)<2)return;
  layoutWidth=width;layoutHeight=height;
  const inScene=scrollY<=sceneEndBeforeResize+32;sceneEndBeforeResize=controlledScrollEnd();
- if(inScene&&!nativeTouchScroll.matches){const top=sceneScroll(frameState);lastSceneScroll=top;lastWrite=performance.now();window.scrollTo({top,behavior:'instant'})}
+ if(inScene&&!nativeTouchScroll.matches)writeSceneScroll(sceneScroll(frameState));
  schedulePaint();
 });new ResizeObserver(schedulePaint).observe(slot);
-window.addEventListener('scroll',()=>{
- if(restoring)return;
- if(specsJumpTarget!==null&&Math.abs(scrollY-specsJumpTarget)<2)specsJumpTarget=null;
- if(lastSceneScroll!==null&&Math.abs(scrollY-lastSceneScroll)<2)return;
- if(Math.abs(targetState-frameState)>.0001||performance.now()-lastWrite<120)return;
- if(nativeTouchScroll.matches){
-  const top=scrollY;
-  let low=firstScene,high=sceneEnd();
-  if(top<=1)high=low;
-  else if(top>=controlledScrollEnd()-1)low=high;
-  else if(Math.abs(top-openingHeight())<=1)low=high=0;
-  else{
-   // Follow native scrolling without writing back to the scroll position.
-   for(let i=0;i<16;i++){
-    const mid=(low+high)/2;
-    if(sceneScroll(mid)<top)low=mid;
-    else high=mid;
-   }
-  }
-  targetState=frameState=(low+high)/2;
-  schedulePaint();
-  return;
- }
- const base=storyTop();
- if(scrollY<openingHeight()+Math.max(0,base-openingHeight())*.25&&frameState>0)goTo(0);
- else if(Math.abs(scrollY-controlledScrollEnd())<4&&frameState<sceneEnd())goTo(sceneEnd());
- else if(Math.abs(scrollY-workflowTop())<4&&frameState<4)goTo(4);
- else if(Math.abs(scrollY-base)<4&&frameState<1)goTo(1);
- else schedulePaint();
-},{passive:true});
+window.addEventListener('scroll',syncNativeScroll,{passive:true});
 brand.addEventListener('click',e=>{e.preventDefault();navigateTo(firstScene)});
 document.querySelectorAll('[data-scene-target]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();navigateTo(Number(link.dataset.sceneTarget))}));
 heroModel.addEventListener('error',()=>{document.querySelector('.story-error').hidden=false});
@@ -457,9 +475,9 @@ document.querySelectorAll('[data-goto-step]').forEach(button=>button.addEventLis
 // Restore a refreshed page after layout and fonts settle, before revealing the shared model.
 document.addEventListener('site-ready',()=>{if(!restoring)return;document.fonts.ready.then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
  let state=Math.max(0,Math.min(sceneEnd(),savedView.state)),top=savedView.y;
- if(photoReady&&(top>=lifestyleTop()-2||state>=7)){state=9;top=Math.max(top,controlledScrollEnd())}
+ if(photoReady&&state>=9)top=Math.max(top,controlledScrollEnd());
  else top=sceneScroll(state);
- restoring=false;targetState=frameState=state;window.scrollTo({top,behavior:'instant'});lastSceneScroll=scrollY;lastWrite=performance.now();paint(state);schedulePaint();
+ restoring=false;targetState=frameState=state;writeSceneScroll(top);paint(state);schedulePaint();
 })))},{once:true});
 
 // Reveal complete sections without resizing either WebGL canvas.
