@@ -268,7 +268,9 @@ footer.site-footer{padding-top:40px}
 .price-dialog::backdrop{background:#08090b70}
 .price-dialog h2{margin:12px 28px;font-size:clamp(26px,5vw,50px);line-height:1.12}
 .price-intro{margin:0 0 24px;color:#595b62}
-.price-close{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:inherit;font:28px/1 system-ui;cursor:pointer}
+.price-close{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:#fff;color:inherit;cursor:pointer}
+.price-close::before,.price-close::after{content:'';grid-area:1/1;width:15px;height:2px;border-radius:1px;background:currentColor;transform:rotate(45deg)}
+.price-close::after{transform:rotate(-45deg)}
 .price-panel{padding:clamp(14px,4vw,24px);border-radius:20px;background:#fff;text-align:left}
 .price-breakdown{margin:0 0 20px}
 .price-breakdown>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #e4e4e8}
