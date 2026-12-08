@@ -83,7 +83,7 @@ lifestylePin.addEventListener('keydown',event=>{
  available?.focus({preventScroll:true});
 });
 lifestylePhoto.addEventListener('wheel',event=>{
- if(event.ctrlKey||Math.abs(event.deltaX)<=Math.abs(event.deltaY))return;
+ if(event.ctrlKey||Math.abs(event.deltaX)<=1.5*Math.abs(event.deltaY))return;
  if(event.cancelable)event.preventDefault();
  const now=performance.now();
  const startsGesture=now-lastHorizontalWheel>180;
@@ -263,8 +263,7 @@ function syncNativeScroll(){
  if(top===lastScrollY||restoring)return;
  lastScrollY=top;
  menuTransition=null;
- photoGestureUntil=openingGestureUntil=0;
- if(specsJumpTarget!==null&&Math.abs(top-specsJumpTarget)<2)specsJumpTarget=null;
+ openingGestureUntil=0;
  const layout=sceneLayout();
  let low=firstScene,high=sceneEnd();
  if(top<=0)high=low;
@@ -286,7 +285,7 @@ function writeSceneScroll(top){
  if(Math.abs(scrollY-top)>.5)window.scrollTo({top,behavior:'instant'});
  lastScrollY=scrollY;
 }
-let menuTransition=null,specsJumpTarget=null,photoGestureUntil=0,openingGestureUntil=0;
+let menuTransition=null,openingGestureUntil=0;
 function schedulePaint(){needsPaint=true;if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){
  syncNativeScroll();
@@ -311,28 +310,25 @@ function tick(now){
  if(menuTransition||Math.abs(targetState-frameState)>.0001||Math.abs(mouseTargetX-mouseX)>.001||Math.abs(mouseTargetY-mouseY)>.001||needsPaint)raf=requestAnimationFrame(tick);
  else{raf=0;lastFrame=0}
 }
-function goTo(value){if(specsJumpTarget!==null){specsJumpTarget=null;window.scrollTo({top:scrollY,behavior:'instant'})}menuTransition=null;targetState=Math.max(firstScene,Math.min(sceneEnd(),value));schedulePaint()}
-function navigateTo(value,duration=650){photoGestureUntil=0;goTo(value);menuTransition={from:frameState,start:performance.now(),duration}}
+function goTo(value){menuTransition=null;targetState=Math.max(firstScene,Math.min(sceneEnd(),value));schedulePaint()}
+function navigateTo(value,duration=650){goTo(value);menuTransition={from:frameState,start:performance.now(),duration}}
 function navigateToShowcase(){goTo(sceneEnd());menuTransition={from:frameState,start:performance.now(),scrollFrom:scrollY,scrollTo:showcaseScrollTop()}}
 paint(firstScene);
-function jumpToSpecs(){specsJumpTarget=showcaseScrollTop();window.scrollTo({top:specsJumpTarget,behavior:motionReduced?'instant':'smooth'})}
+// The gallery follows native vertical scrolling. Only its horizontal gestures change the slide.
+function inNativeGallery(){return photoReady&&scrollY>=lifestyleTop()-48}
 function consume(delta){
+ if(inNativeGallery())return false;
  const end=controlledScrollEnd(),y=scrollY;
  const now=performance.now();
  if(delta>0&&targetState===0&&(frameState<0||now<openingGestureUntil)){
   openingGestureUntil=now+220;
   return true;
  }
- if(delta>0&&now<photoGestureUntil){photoGestureUntil=now+180;return true}
- if(photoReady&&delta>0&&frameState>=7.999&&frameState<9&&targetState<9){navigateTo(9);photoGestureUntil=now+180;return true}
- if(photoReady&&delta>0&&menuTransition&&targetState===9&&frameState>=8){photoGestureUntil=now+180;return true}
- if(specsJumpTarget!==null){if(delta>0)return true;specsJumpTarget=null;window.scrollTo({top:y,behavior:'instant'})}
- if(photoReady&&delta>0&&frameState===sceneEnd()&&targetState===sceneEnd()&&y>=end-2&&y<showcaseScrollTop()-2){jumpToSpecs();return true}
  if(photoReady&&y>end+2)return false;
  if(y>end+innerHeight*.7)return false;
  if(y>end+25){if(delta<0){goTo(sceneEnd());return true}return false}
  if((targetState===firstScene&&frameState===firstScene&&delta<0)||(targetState===sceneEnd()&&frameState===sceneEnd()&&delta>0))return false;
- const next=targetState+Math.max(-.14,Math.min(.14,delta/900));
+ const next=Math.min(photoReady?7:sceneEnd(),targetState+Math.max(-.14,Math.min(.14,delta/900)));
  if(targetState<0&&next>=0){
   openingGestureUntil=now+220;
   goTo(0);
@@ -341,7 +337,7 @@ function consume(delta){
 }
 function isDialogControl(e){return e.target instanceof Element && Boolean(e.target.closest('#CybotCookiebotDialog,#CookiebotWidget,#preise'))}
 window.addEventListener('wheel',e=>{if(isDialogControl(e)||e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||document.body.classList.contains('is-loading'))return;const units=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;if(consume(e.deltaY*units))e.preventDefault()},{passive:false});
-window.addEventListener('keydown',e=>{if(isDialogControl(e)||e.target.closest('input,textarea,select,button,summary'))return;const direction=['ArrowDown','PageDown',' '].includes(e.key)?1:['ArrowUp','PageUp'].includes(e.key)?-1:0;if(direction>0&&targetState===0&&(frameState<0||e.repeat)){e.preventDefault();return}if(direction>0&&photoReady&&frameState===sceneEnd()&&scrollY>=controlledScrollEnd()-2&&scrollY<showcaseScrollTop()-2){e.preventDefault();jumpToSpecs();return}if(direction&&scrollY<=controlledScrollEnd()+2&&!(direction>0&&frameState===sceneEnd()&&targetState===sceneEnd())){e.preventDefault();goTo(direction>0?Math.floor(targetState+.01)+1:Math.ceil(targetState-.01)-1)}});
+window.addEventListener('keydown',e=>{if(isDialogControl(e)||inNativeGallery()||e.target.closest('input,textarea,select,button,summary'))return;const direction=['ArrowDown','PageDown',' '].includes(e.key)?1:['ArrowUp','PageUp'].includes(e.key)?-1:0;if(direction>0&&targetState===0&&(frameState<0||e.repeat)){e.preventDefault();return}if(direction&&scrollY<=controlledScrollEnd()+2&&!(direction>0&&frameState===sceneEnd()&&targetState===sceneEnd())){e.preventDefault();goTo(direction>0?Math.floor(targetState+.01)+1:Math.ceil(targetState-.01)-1)}});
 window.addEventListener('touchstart',event=>{
  if(isDialogControl(event)||event.touches.length!==1){slideTouch=null;return}
  const touch=event.touches[0];
@@ -363,7 +359,7 @@ window.addEventListener('touchmove',event=>{
  if(slideTouch.handled){if(event.cancelable)event.preventDefault();return}
  const direction=Math.sign(-dy);
  const end=sceneEnd();
- const inside=scrollY<=controlledScrollEnd()+2;
+ const inside=!inNativeGallery()&&scrollY<=controlledScrollEnd()+2;
  if(!inside||!direction||(direction<0&&targetState<=firstScene)||
    (direction>0&&targetState>=end)||!event.cancelable)return;
  event.preventDefault();
