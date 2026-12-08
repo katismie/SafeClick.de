@@ -305,7 +305,7 @@ model-viewer::part(default-progress-bar){display:none}
  <p class="price-intro">Ein Gerät. Zwei Abos zur Wahl.</p>
  <p class="price-intro">SafeClick befindet sich derzeit in der Entwicklung und ist noch nicht erhältlich. Die folgenden Preise und Leistungen sind geplant.</p>
  <div class="price-panel">
-  <div class="price-packages">
+  <div class="price-packages" id="reservation-packages">
    <article class="price-package">
     <h3>Basis-Paket</h3>
     <p>Ohne Notrufleitstelle</p>
@@ -313,7 +313,7 @@ model-viewer::part(default-progress-bar){display:none}
      <div><dt>SafeClick Gerät <small>Einmalig</small></dt><dd><strong>49,99 €</strong><small>inkl. MwSt.</small></dd></div>
      <div><dt>Abonnement <small>Pro Monat</small></dt><dd><strong>1,99 €</strong><small>inkl. MwSt.</small></dd></div>
     </dl>
-    <button class="cta" type="button" data-reserve-package="Basis-Paket" aria-expanded="false" aria-controls="reservation-form">Basis-Paket reservieren</button>
+    <a class="cta" href="#reservation-form" data-reserve-package="Basis-Paket">Basis-Paket reservieren</a>
    </article>
    <article class="price-package">
     <h3>Paket mit Leitstelle</h3>
@@ -322,7 +322,7 @@ model-viewer::part(default-progress-bar){display:none}
      <div><dt>SafeClick Gerät <small>Einmalig</small></dt><dd><strong>49,99 €</strong><small>inkl. MwSt.</small></dd></div>
      <div><dt>Abonnement <small>Pro Monat</small></dt><dd><strong>5,99 €</strong><small>inkl. MwSt.</small></dd></div>
     </dl>
-    <button class="cta" type="button" data-reserve-package="Paket mit Leitstelle" aria-expanded="false" aria-controls="reservation-form">Paket mit Leitstelle reservieren</button>
+    <a class="cta" href="#reservation-form" data-reserve-package="Paket mit Leitstelle">Paket mit Leitstelle reservieren</a>
    </article>
   </div>
   <ul class="price-benefits">
@@ -331,9 +331,9 @@ model-viewer::part(default-progress-bar){display:none}
   </ul>
   <p>Die Versandkosten stehen noch nicht fest und werden vor einer verbindlichen Bestellung angegeben. Die Abopreise und die Anbindung an die Notrufleitstelle stehen unter dem Vorbehalt der technischen und wirtschaftlichen Umsetzung.</p>
   <p class="reservation-note">Kostenlos. Keine Zahlung. Keine Kaufverpflichtung.</p>
-   <section id="reservation-form" hidden aria-labelledby="reservation-title" style="margin-top:24px;border-top:1px solid #e4e4e8;padding-top:24px">
+   <section id="reservation-form" aria-labelledby="reservation-title" style="margin-top:24px;border-top:1px solid #e4e4e8;padding-top:24px">
     <h3 id="reservation-title" tabindex="-1" style="font-size:24px;margin:0 0 8px">SafeClick reservieren</h3>
-    <p><strong>Gewähltes Paket</strong><br><span id="reservation-package"></span></p>
+    <p><strong>Gewähltes Paket</strong><br><span id="reservation-package">Bitte wähle oben ein Paket aus.</span></p>
     <p>Wähle deine Wunschfarbe und hinterlasse deine E-Mail-Adresse, sobald die Warteliste freigeschaltet ist.</p>
     <p role="status" style="padding:12px;border-radius:12px;background:var(--paper)">Vorschau: Die Anmeldung ist noch nicht verfügbar. Bitte gib keine echten personenbezogenen Daten ein. Es werden keine Daten übermittelt oder gespeichert.</p>
     <div id="reservation-fields">
@@ -351,7 +351,7 @@ model-viewer::part(default-progress-bar){display:none}
      <button class="cta" type="button" disabled style="width:100%;white-space:normal;opacity:.65;cursor:not-allowed;transform:none">Jetzt reservieren</button>
      <p style="text-align:center;font-size:.875em">Kostenlos · Keine Zahlung · Keine Kaufverpflichtung</p>
     </div>
-    <button id="reservation-back" type="button" style="border:0;background:transparent;color:var(--blue);text-decoration:underline;cursor:pointer;padding:12px 0">Zurück zur Preisübersicht</button>
+    <a id="reservation-back" href="#reservation-packages" style="border:0;background:transparent;color:var(--blue);text-decoration:underline;cursor:pointer;padding:12px 0">Zurück zur Preisübersicht</a>
    </section>
  </div>
 </dialog>
@@ -363,35 +363,31 @@ const reservationSection=document.querySelector('#reservation-form');
 const reservationTitle=document.querySelector('#reservation-title');
 const reservationPackage=document.querySelector('#reservation-package');
 const reservationBack=document.querySelector('#reservation-back');
-let selectedPackageButton=null;
-packageButtons.forEach(button=>button.addEventListener('click',()=>{
+let selectedPackageLink=null;
+packageButtons.forEach(link=>link.addEventListener('click',event=>{
+ event.preventDefault();
  const selected=document.querySelector('.color-swatch[aria-pressed="true"]');
  const colorMap={silver:'Silber',black:'Schwarz',rose:'Rosé',blue:'Stahlblau'};
  if(selected){
   const choice=Array.from(reservationSection.querySelectorAll('input[type="radio"]')).find(el=>el.value===colorMap[selected.dataset.color]);
   if(choice)choice.checked=true;
  }
- selectedPackageButton?.setAttribute('aria-expanded','false');
- selectedPackageButton=button;
- reservationPackage.textContent=button.dataset.reservePackage;
- reservationSection.hidden=false;
- button.setAttribute('aria-expanded','true');
+ selectedPackageLink=link;
+ reservationPackage.textContent=link.dataset.reservePackage;
  reservationTitle.focus({preventScroll:true});
  const top=reservationDialog.scrollTop+reservationTitle.getBoundingClientRect().top-reservationDialog.getBoundingClientRect().top-20;
- reservationDialog.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ reservationDialog.scrollTo({top,behavior:'instant'});
 }));
-function closeReservation(){
- reservationSection.hidden=true;
- selectedPackageButton?.setAttribute('aria-expanded','false');
- selectedPackageButton=null;
- reservationPackage.textContent='';
-}
-reservationBack.addEventListener('click',()=>{
- const button=selectedPackageButton;
- closeReservation();
- button?.focus();
+reservationBack.addEventListener('click',event=>{
+ if(!selectedPackageLink)return;
+ event.preventDefault();
+ selectedPackageLink.focus();
 });
-reservationDialog.addEventListener('close',closeReservation);
+reservationDialog.addEventListener('close',()=>{
+ selectedPackageLink=null;
+ reservationPackage.textContent='Bitte wähle oben ein Paket aus.';
+ reservationDialog.scrollTop=0;
+});
 function fitHero(){
  const screen=document.querySelector('.screen'),header=document.querySelector('.header'),heading=document.querySelector('.heading'),copy=document.querySelector('.copy');
  const available=screen.clientHeight;
