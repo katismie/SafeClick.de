@@ -9,8 +9,7 @@ heroModel.addEventListener('progress',e=>showProgress(e.detail.totalProgress));h
 /* One persistent product: hero → enlarged story → reverse. */
 const story=document.querySelector('.story'),cards=[...document.querySelectorAll('.glass-card')],slot=document.querySelector('.product'),heading=document.querySelector('.heading'),heroCopy=document.querySelector('.copy'),title=document.querySelector('h1'),brand=document.querySelector('.header-brand');
 const workflow=document.querySelector('.workflow'),stepPanels=[...document.querySelectorAll('.workflow-panel')];
-const desktopScroll=matchMedia('(width > 760px)');
-function trackTop(section){return (desktopScroll.matches?section.parentElement:section).getBoundingClientRect().top+scrollY}
+function trackTop(section){return section.parentElement.getBoundingClientRect().top+scrollY}
 const heroPicker=document.querySelector('.hero-color-picker');
 const specsSection=document.querySelector('.technical-specs'),showcaseSection=document.querySelector('.product-showcase'),showcaseModel=document.querySelector('#showcase-model');
 function specsTop(){return specsSection.getBoundingClientRect().top+scrollY}
@@ -99,7 +98,7 @@ const morph=document.createElement('div');morph.className='brand-morph';morph.te
 heroModel.removeAttribute('camera-controls');heroModel.setAttribute('disable-zoom','');heroModel.setAttribute('disable-pan','');heroModel.setAttribute('tabindex','-1');
 heroModel.interpolationDecay=0;
 heroModel.setAttribute('min-camera-orbit','auto auto 0.01m');heroModel.setAttribute('max-camera-orbit','auto auto 1m');
-heroModel.addEventListener('load',()=>{heroModel.animationName='Device workflow';heroModel.pause();heroModel.currentTime=0});
+heroModel.addEventListener('load',()=>{heroModel.animationName='Device workflow';heroModel.pause();heroModel.currentTime=0;schedulePaint()});
 const openingPhoto=document.querySelector('.opening-photo');
 const openingStage=openingPhoto?.closest('.opening-stage');
 const firstScene=openingPhoto?-1:0;
@@ -241,7 +240,6 @@ function updateSteps(state){
 }
 function sceneLayout(){
  return {
-  desktop:desktopScroll.matches,
   opening:openingHeight(),
   story:trackTop(story),
   workflow:trackTop(workflow),
@@ -250,17 +248,17 @@ function sceneLayout(){
  };
 }
 function sceneScroll(state,layout=sceneLayout()){
- const {desktop,opening,story,workflow,next,height}=layout;
+ const {opening,story,workflow,next,height}=layout;
  if(state<0)return opening*(1+state);
  if(state<1)return interpolate(opening,story,state);
- if(state<4)return interpolate(story,workflow,desktop?(state-1)/3:smooth(3,4,state));
- if(state<7)return interpolate(workflow,next,desktop?(state-4)/3:smooth(6,7,state));
- if(desktop)return next+height*(state-7);
- return next+height*(smooth(7,8,state)+smooth(8,9,state));
+ if(state<4)return interpolate(story,workflow,(state-1)/3);
+ if(state<7)return interpolate(workflow,next,(state-4)/3);
+ return next+height*(state-7);
 }
 function syncNativeScroll(){
  const top=scrollY;
- if(top===lastScrollY||restoring)return;
+ if(top===lastScrollY)return;
+ restoring=false;
  lastScrollY=top;
  menuTransition=null;
  openingGestureUntil=0;
@@ -338,45 +336,20 @@ function consume(delta){
 function isDialogControl(e){return e.target instanceof Element && Boolean(e.target.closest('#CybotCookiebotDialog,#CookiebotWidget,#preise'))}
 window.addEventListener('wheel',e=>{if(isDialogControl(e)||e.ctrlKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||document.body.classList.contains('is-loading'))return;const units=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;if(consume(e.deltaY*units))e.preventDefault()},{passive:false});
 window.addEventListener('keydown',e=>{if(isDialogControl(e)||inNativeGallery()||e.target.closest('input,textarea,select,button,summary'))return;const direction=['ArrowDown','PageDown',' '].includes(e.key)?1:['ArrowUp','PageUp'].includes(e.key)?-1:0;if(direction>0&&targetState===0&&(frameState<0||e.repeat)){e.preventDefault();return}if(direction&&scrollY<=controlledScrollEnd()+2&&!(direction>0&&frameState===sceneEnd()&&targetState===sceneEnd())){e.preventDefault();goTo(direction>0?Math.floor(targetState+.01)+1:Math.ceil(targetState-.01)-1)}});
-window.addEventListener('touchstart',event=>{
- if(isDialogControl(event)||event.touches.length!==1){slideTouch=null;return}
+// Allow browser-managed vertical gestures and listen only for an intentional sideways swipe.
+lifestylePhoto.addEventListener('touchstart',event=>{
+ if(event.touches.length!==1){slideTouch=null;return}
  const touch=event.touches[0];
- slideTouch={x:touch.clientX,y:touch.clientY,axis:null,handled:false,
-  onPhoto:Boolean(event.target.closest('.lifestyle-photo'))};
+ slideTouch={x:touch.clientX,y:touch.clientY};
 },{passive:true});
-window.addEventListener('touchmove',event=>{
- if(!slideTouch||event.touches.length!==1){slideTouch=null;return}
- const dx=event.touches[0].clientX-slideTouch.x;
- const dy=event.touches[0].clientY-slideTouch.y;
- if(!slideTouch.axis){
-  if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
-  slideTouch.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
- }
- if(slideTouch.axis==='x'){
-  if(slideTouch.onPhoto&&event.cancelable)event.preventDefault();
-  return;
- }
- if(slideTouch.handled){if(event.cancelable)event.preventDefault();return}
- const direction=Math.sign(-dy);
- const end=sceneEnd();
- const inside=!inNativeGallery()&&scrollY<=controlledScrollEnd()+2;
- if(!inside||!direction||(direction<0&&targetState<=firstScene)||
-   (direction>0&&targetState>=end)||!event.cancelable)return;
- event.preventDefault();
- if(Math.abs(dy)<24)return;
- slideTouch.handled=true;
- const next=direction>0?Math.floor(targetState+.01)+1:Math.ceil(targetState-.01)-1;
- const openingSwipe=openingPhoto&&frameState<0&&next===0;
- navigateTo(next,openingSwipe?1500:650);
-},{passive:false});
-window.addEventListener('touchend',event=>{
- if(slideTouch?.axis==='x'&&slideTouch.onPhoto){
-  const dx=event.changedTouches[0].clientX-slideTouch.x;
-  if(Math.abs(dx)>35)moveLifestyleSlide(-Math.sign(dx));
- }
+lifestylePhoto.addEventListener('touchend',event=>{
+ if(!slideTouch)return;
+ const touch=event.changedTouches[0];
+ const dx=touch.clientX-slideTouch.x,dy=touch.clientY-slideTouch.y;
+ if(Math.abs(dx)>35&&Math.abs(dx)>1.5*Math.abs(dy))moveLifestyleSlide(-Math.sign(dx));
  slideTouch=null;
 },{passive:true});
-window.addEventListener('touchcancel',()=>{slideTouch=null},{passive:true});
+lifestylePhoto.addEventListener('touchcancel',()=>{slideTouch=null},{passive:true});
 let sceneEndBeforeResize=controlledScrollEnd(),layoutWidth=innerWidth,layoutHeight=sceneHeight();
 window.addEventListener('resize',()=>{
  const width=document.documentElement.clientWidth,height=sceneHeight();

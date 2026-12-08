@@ -38,7 +38,7 @@ model-viewer::part(default-progress-bar){display:none}
  .copy p{font-size:14px;line-height:1.35}
 }
 </style>
-<link rel="stylesheet" href="./experience.css?v=price-close-1">
+<link rel="stylesheet" href="./experience.css?v=mobile-scroll-1">
 <noscript><style>.page-loader{display:none}</style></noscript>
 <style>
 .opening-stage{position:relative;height:100svh}
@@ -126,7 +126,7 @@ model-viewer::part(default-progress-bar){display:none}
 <section class="product-showcase" id="modell-ausprobieren" aria-labelledby="showcase-title">
  <div class="showcase-content">
  <h2 id="showcase-title" data-spec-reveal>SafeClick Button</h2>
- <model-viewer id="showcase-model" src="./assets/metal-capsule-workflow.glb?v=fixed-webgl-viewport-26" alt="SafeClick in 3D. Ziehen zum Drehen." loading="eager" camera-controls disable-zoom disable-pan touch-action="none" camera-orbit="0deg 85deg 90%" field-of-view="30deg" shadow-intensity="0" exposure="1.1" interaction-prompt="none"><span slot="pan-target" hidden></span></model-viewer>
+ <model-viewer id="showcase-model" src="./assets/metal-capsule-workflow.glb?v=fixed-webgl-viewport-26" alt="SafeClick in 3D. Ziehen zum Drehen." loading="eager" camera-controls disable-zoom disable-pan touch-action="pan-y" camera-orbit="0deg 85deg 90%" field-of-view="30deg" shadow-intensity="0" exposure="1.1" interaction-prompt="none"><span slot="pan-target" hidden></span></model-viewer>
  <div class="showcase-color-picker">
   <div class="color-options" role="group" aria-label="Produktfarbe auswählen">
    <button class="color-swatch" type="button" data-color="silver" aria-label="Silber" aria-pressed="true" style="--swatch:#c3c6c7"></button>
@@ -456,6 +456,6 @@ nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenuOpen(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true'){setMenuOpen(false);toggle.focus()}});
 
 </script>
-<script src="./experience.js?v=native-gallery-1"></script>
+<script src="./experience.js?v=mobile-scroll-1"></script>
 </body>
 </html>
