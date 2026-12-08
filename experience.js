@@ -495,7 +495,7 @@ priceDialog.addEventListener('click',event=>{
 });
 
 // Animate native disclosure panels while retaining summary keyboard behaviour.
-document.querySelectorAll('.specs-list details').forEach(details=>{
+document.querySelectorAll('.specs-list details, .faq-group details').forEach(details=>{
  const summary=details.querySelector('summary');
  const content=document.createElement('div');
  content.className='spec-content';
@@ -517,7 +517,7 @@ document.querySelectorAll('.specs-list details').forEach(details=>{
   details.dataset.expanded=String(expand);
   summary.setAttribute('aria-expanded',String(expand));
   if(reducedMotion.matches){details.classList.remove('is-animating');details.open=expand;sync();return}
-  const endHeight=summary.getBoundingClientRect().height+(expand?content.getBoundingClientRect().height:0);
+  const endHeight=details.getBoundingClientRect().height-(expand?0:content.getBoundingClientRect().height);
   const options={duration:320,easing:'cubic-bezier(.22,1,.36,1)'};
   animation=details.animate({height:[`${startHeight}px`,`${endHeight}px`]},options);
   contentAnimation=content.animate({opacity:[startOpacity,expand?'1':'0']},options);

@@ -311,7 +311,7 @@ footer.site-footer{padding-top:40px}
 .lifestyle-nav button[data-slide-step="-1"]::before{transform:translateX(1px) rotate(225deg)}
 
 /* Smooth technical-specification disclosure, including the closing direction. */
-.specs-list details.is-animating{overflow:hidden}
+:is(.specs-list,.faq-group) details.is-animating{overflow:hidden}
 .specs-list summary::after{transition:transform .32s cubic-bezier(.22,1,.36,1)}
 .specs-list details[data-expanded="false"] summary::after{transform:translateY(-70%) rotate(45deg)}
 .specs-list details[data-expanded="true"] summary::after{transform:translateY(-25%) rotate(225deg)}
@@ -335,7 +335,8 @@ footer.site-footer{padding-top:40px}
 .faq-question{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;min-height:44px;font-weight:600;line-height:1.4;cursor:pointer;list-style:none}
 .faq-question::-webkit-details-marker{display:none}
 .faq-question::after{content:'';flex:0 0 8px;height:8px;margin-inline:4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-.faq-group details[open] .faq-question::after{transform:rotate(225deg)}
+.faq-group details:is([data-expanded="true"],[open]:not([data-expanded])) .faq-question::after{transform:rotate(225deg)}
+@media(prefers-reduced-motion:no-preference){.faq-question::after{transition:transform 240ms ease}}
 .faq-group p{margin:0;padding:0 24px 16px 0;color:#505863;line-height:1.65}
 .faq-group a{text-decoration:underline;text-underline-offset:2px}
 .faq-prices{display:flex;width:fit-content;margin:28px auto 0}
