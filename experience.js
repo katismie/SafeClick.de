@@ -92,10 +92,20 @@ let phase=0,angle=0,frameState=firstScene,targetState=firstScene,raf=0,lastFrame
 const nativeTouchScroll=matchMedia('(pointer: coarse)');
 const motionReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let savedView=null;
-try{const value=JSON.parse(sessionStorage.getItem('safeclick-view')||'null');if(value?.path===location.pathname&&Number.isFinite(value.y)&&Number.isFinite(value.state))savedView=value}catch{}
+if (window.Cookiebot?.consent?.preferences === true) {
+  try {
+    const value = JSON.parse(sessionStorage.getItem('safeclick-view') || 'null');
+    if (value?.path === location.pathname && Number.isFinite(value.y) && Number.isFinite(value.state)) savedView = value;
+  } catch {}
+}
 let restoring=Boolean(savedView&&savedView.y>2);
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-window.addEventListener('pagehide',()=>{if(restoring)return;try{sessionStorage.setItem('safeclick-view',JSON.stringify({path:location.pathname,y:scrollY,state:frameState}))}catch{}});
+window.addEventListener('pagehide', () => {
+  if (restoring || window.Cookiebot?.consent?.preferences !== true) return;
+  try {
+    sessionStorage.setItem('safeclick-view', JSON.stringify({path: location.pathname, y: scrollY, state: frameState}));
+  } catch {}
+});
 
 
 function sceneHeight(){return document.querySelector('.screen').clientHeight}
