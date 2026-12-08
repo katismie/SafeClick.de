@@ -278,6 +278,16 @@ footer.site-footer{padding-top:40px}
 .price-breakdown small{display:block;margin-top:4px;color:#595b62;font-size:.875em;font-weight:400}
 .price-total{padding:16px;border-radius:14px;background:var(--paper)}
 .price-total p{margin:0;color:#595b62}
+
+.price-packages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.price-package{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid #e4e4e8;border-radius:16px}
+.price-package h3{margin:0 0 6px;font-size:20px;line-height:1.2}
+.price-package>p{margin:0 0 8px;color:#595b62}
+.price-package .price-breakdown{margin-top:auto;margin-bottom:16px}
+.price-package .price-breakdown strong{font-size:clamp(24px,3vw,34px)}
+.price-package .cta{width:100%;white-space:normal;text-align:center;padding-inline:12px}
+.reservation-note{text-align:center;font-size:.875em;margin:20px 0 0}
+@media(max-width:640px){.price-packages{grid-template-columns:1fr}}
 .price-benefits{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none}
 .price-benefits li{padding-left:24px;position:relative}
 .price-benefits li::before{content:'✓';position:absolute;left:0;color:#326534}
