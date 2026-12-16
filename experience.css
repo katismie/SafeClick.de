@@ -3360,3 +3360,22 @@ body, .opening-stage {
 @media(max-width:640px) {
   .device-price-card { align-items: flex-start; flex-direction: column; }
 }
+
+/* Fill the visible mobile viewport before revealing the next section. */
+@media(max-width:760px) {
+  .opening-stage,.screen,.lifestyle-pin {
+    height: 100vh;
+    height: 100dvh;
+  }
+  .lifestyle-stage {
+    height: 300vh;
+    height: 300dvh;
+  }
+  .opening-stage.is-transitioning picture .opening-photo {
+    top: 0;
+    bottom: auto;
+    height: 100vh;
+    height: 100dvh;
+    object-position: 54% center;
+  }
+}

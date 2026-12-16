@@ -10,7 +10,7 @@ heroModel.addEventListener('progress',e=>showProgress(e.detail.totalProgress));h
 const story=document.querySelector('.story'),cards=[...document.querySelectorAll('.glass-card')],slot=document.querySelector('.product'),heading=document.querySelector('.heading'),heroCopy=document.querySelector('.copy'),title=document.querySelector('h1'),brand=document.querySelector('.header-brand');
 const workflow=document.querySelector('.workflow'),stepPanels=[...document.querySelectorAll('.workflow-panel')];
 function trackTop(section){return section.parentElement.getBoundingClientRect().top+scrollY}
-const heroPicker=document.querySelector('.hero-color-picker');
+const heroPicker=document.querySelector('.hero-color-picker'),heroContent=heading.closest('.hero-content');
 const specsSection=document.querySelector('.technical-specs'),showcaseSection=document.querySelector('.product-showcase'),showcaseModel=document.querySelector('#showcase-model');
 function specsTop(){return specsSection.getBoundingClientRect().top+scrollY}
 function showcaseScrollTop(){return showcaseSection.getBoundingClientRect().top+scrollY}
@@ -160,7 +160,7 @@ function paint(state){
   const transitioning=state<0;
   openingStage.classList.toggle('is-transitioning',transitioning);
   openingPhoto.style.visibility=transitioning?'visible':'hidden';
-  const photoOpacity=1-smooth(.44,.7,reveal);
+  const photoOpacity=1-smooth(mobile ? .72 : .44,mobile ? .96 : .7,reveal);
   openingPhoto.style.opacity=String(photoOpacity);
   openingStage.style.setProperty('--opening-photo-opacity',String(photoOpacity));
   openingStage.style.setProperty('--opening-backdrop',String(1-smooth(.2,.44,reveal)));
@@ -169,7 +169,7 @@ function paint(state){
   screen.style.setProperty('--opening-header-color',`rgb(${headerChannel} ${headerChannel} ${headerChannel})`);
   screen.style.setProperty('--opening-header-shadow',`rgb(0 0 0 / ${photoOpacity*.5})`);
   screen.style.setProperty('--opening-brand-y',`${-openingHeight()*Math.max(0,Math.min(1,reveal))}px`);
-  modelOpacity=smooth(.44,.7,reveal);
+  modelOpacity=1-photoOpacity;
   layer.style.zIndex=transitioning?'2':'';
   if(transitioning&&!motionReduced){
    // Match the pendant's center after cover-cropping, before applying zoom.
@@ -177,14 +177,14 @@ function paint(state){
    const imageScale=Math.max(width/1672,height/941);
    const pendantX=(width-1672*imageScale)*.54+895*imageScale;
    const pendantY=(height-941*imageScale)*(getComputedStyle(openingPhoto).objectPosition.endsWith('100%')?1:.5)+731*imageScale;
-   const approach=smooth(0,.52,reveal);
+   const approach=smooth(0,mobile ? .72 : .52,reveal);
    const zoom=interpolate(1,2.75,approach);
    const x=interpolate(pendantX,centerX,approach);
    const photoTop=openingPhoto.offsetTop;
    const y=interpolate(pendantY+photoTop,centerY,approach);
    openingPhoto.style.transformOrigin=`${pendantX}px ${pendantY}px`;
    openingPhoto.style.transform=`translate3d(${x-pendantX}px,${y-pendantY-photoTop}px,0) scale(${zoom})`;
-   const emerge=smooth(.68,1,reveal);
+   const emerge=smooth(mobile ? .84 : .68,1,reveal);
    centerX=interpolate(x,centerX,emerge);
    centerY=interpolate(y,centerY,emerge)-Math.sin(Math.PI*emerge)*Math.min(24,height*.035);
    visualHeight=interpolate(120*imageScale*zoom,visualHeight,emerge);
@@ -192,8 +192,9 @@ function paint(state){
    openingPhoto.style.transform='';
   }
  }
+ heroContent.style.opacity=mobile && state<0 ? String(smooth(.9,1,state+1)) : '';
  // Keep enough room in the camera frame for both the upright and diagonal poses.
- const pendantPose=openingPhoto&&state<0&&!motionReduced?1-smooth(.68,1,state+1):0;
+ const pendantPose=openingPhoto&&state<0&&!motionReduced?1-smooth(mobile ? .84 : .68,1,state+1):0;
  const heroClearance=interpolate(1.4,1,smooth(0,1,t));
  const cameraClearance=interpolate(heroClearance,1.65,pendantPose);
  const diagonalBoost=smooth(-.68,0,state)*(1-smooth(0,.65,state));
@@ -222,10 +223,10 @@ function paint(state){
  // Entry masks never animate during exit: fade the complete paragraph block.
  heroCopy.querySelectorAll('.line-text').forEach(line=>{if(t>.001)line.getAnimations().forEach(animation=>animation.cancel());line.style.opacity='1';line.style.transform='none'});
  heroPicker.style.opacity=String(smooth(-.25,0,state)*(1-smooth(.01,.4,state)));heroPicker.inert=Number(heroPicker.style.opacity)<.25;
- if(photoReady){const zoom=smooth(7,8,state),initialWidth=vw*(mobile?.88:.5);lifestylePhoto.style.width=`${interpolate(initialWidth,vw,zoom)}px`;lifestylePhoto.style.height=`${interpolate(initialWidth*941/1670,vh,zoom)}px`;lifestylePhoto.style.borderRadius=`${interpolate(24,0,zoom)}px`;const shade=smooth(8,9,state),text=smooth(7.75,8,state);lifestylePhoto.style.setProperty('--photo-dim',String(shade*.18));lifestylePin.style.setProperty('--slide-width',lifestylePhoto.style.width);
+ if(photoReady){const zoom=smooth(7,8,state),initialWidth=vw*(mobile?.88:.5);lifestylePhoto.style.width=`${interpolate(initialWidth,vw,zoom)}px`;lifestylePhoto.style.height=`${interpolate(initialWidth*941/1670,vh,zoom)}px`;lifestylePhoto.style.borderRadius=`${interpolate(24,0,zoom)}px`;const shade=smooth(8,9,state),text=smooth(mobile ? 8 : 7.75,mobile ? 8.35 : 8,state);lifestylePhoto.style.setProperty('--photo-dim',String(shade*.18));lifestylePin.style.setProperty('--slide-width',lifestylePhoto.style.width);
  lifestylePin.style.setProperty('--slide-height',lifestylePhoto.style.height);
  const activeCopy=lifestyleCopies[activeSlide];
- if(activeCopy){activeCopy.style.opacity=String(text);activeCopy.setAttribute('aria-hidden',String(text<.5))}lifestylePhoto.querySelector('.photo-scroll-hint').style.opacity=String(smooth(7.75,8,state))}
+ if(activeCopy){activeCopy.style.opacity=String(text);activeCopy.setAttribute('aria-hidden',String(text<.5))}lifestylePhoto.querySelector('.photo-scroll-hint').style.opacity=String(smooth(mobile ? 8 : 7.75,mobile ? 8.35 : 8,state))}
  updateCards(state);
  updateSteps(state);
  if(state>=3.25)positionWorkflowCopy(vh,mobile);
