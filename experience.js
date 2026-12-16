@@ -81,13 +81,29 @@ lifestylePin.addEventListener('keydown',event=>{
  const available=slideButtons.find(button=>!button.disabled);
  available?.focus({preventScroll:true});
 });
-lifestylePhoto.addEventListener('wheel',event=>{
- if(event.ctrlKey||Math.abs(event.deltaX)<=1.5*Math.abs(event.deltaY))return;
+// Listen on the entire gallery, including the caption, arrows and progress bars.
+let swipeDistance=0, swipeUsed=false;
+lifestylePin.addEventListener('wheel',event=>{
+ if(event.ctrlKey||event.metaKey||event.defaultPrevented)return;
+ const unit=event.deltaMode===1?16:event.deltaMode===2?innerWidth:1;
+ const shifted=event.shiftKey&&!event.deltaX;
+ const dx=(shifted?event.deltaY:event.deltaX)*unit;
+ const dy=shifted?0:event.deltaY*unit;
+ if(!dx||Math.abs(dx)<=Math.abs(dy))return;
  if(event.cancelable)event.preventDefault();
+ event.stopPropagation();
  const now=performance.now();
- const startsGesture=now-lastHorizontalWheel>180;
+ if(now-lastHorizontalWheel>150||Math.sign(dx)!==Math.sign(swipeDistance)){
+  swipeDistance=0;
+  swipeUsed=false;
+ }
  lastHorizontalWheel=now;
- if(startsGesture)moveLifestyleSlide(Math.sign(event.deltaX));
+ swipeDistance+=dx;
+ if(swipeUsed||Math.abs(swipeDistance)<18)return;
+ const direction=Math.sign(swipeDistance);
+ if(activeSlide+direction<0||activeSlide+direction>=slidePhotos.length)return;
+ swipeUsed=true;
+ moveLifestyleSlide(direction);
 },{passive:false});
 const photoReady=lifestyle.querySelector('img').hasAttribute('src');lifestyle.hidden=!photoReady;
 function lifestyleTop(){return lifestyle.getBoundingClientRect().top+scrollY}
@@ -147,6 +163,7 @@ function paint(state){
   const photoOpacity=1-smooth(.44,.7,reveal);
   openingPhoto.style.opacity=String(photoOpacity);
   openingStage.style.setProperty('--opening-photo-opacity',String(photoOpacity));
+  openingStage.style.setProperty('--opening-backdrop',String(1-smooth(.2,.44,reveal)));
   const headerChannel=Math.round(255*photoOpacity);
   const screen=brand.closest('.screen');
   screen.style.setProperty('--opening-header-color',`rgb(${headerChannel} ${headerChannel} ${headerChannel})`);
@@ -159,13 +176,14 @@ function paint(state){
    const width=openingPhoto.clientWidth,height=openingPhoto.clientHeight;
    const imageScale=Math.max(width/1672,height/941);
    const pendantX=(width-1672*imageScale)*.54+895*imageScale;
-   const pendantY=(height-941*imageScale)*.5+731*imageScale;
+   const pendantY=(height-941*imageScale)*(getComputedStyle(openingPhoto).objectPosition.endsWith('100%')?1:.5)+731*imageScale;
    const approach=smooth(0,.52,reveal);
    const zoom=interpolate(1,2.75,approach);
    const x=interpolate(pendantX,centerX,approach);
-   const y=interpolate(pendantY,centerY,approach);
+   const photoTop=openingPhoto.offsetTop;
+   const y=interpolate(pendantY+photoTop,centerY,approach);
    openingPhoto.style.transformOrigin=`${pendantX}px ${pendantY}px`;
-   openingPhoto.style.transform=`translate3d(${x-pendantX}px,${y-pendantY}px,0) scale(${zoom})`;
+   openingPhoto.style.transform=`translate3d(${x-pendantX}px,${y-pendantY-photoTop}px,0) scale(${zoom})`;
    const emerge=smooth(.68,1,reveal);
    centerX=interpolate(x,centerX,emerge);
    centerY=interpolate(y,centerY,emerge)-Math.sin(Math.PI*emerge)*Math.min(24,height*.035);
@@ -196,13 +214,14 @@ function paint(state){
  if(heroModel.loaded){const time=photoReady&&state>=6?3:Math.max(0,Math.min(4,state-3));if(Math.abs(heroModel.currentTime-time)>.00001)heroModel.currentTime=time;}
  // Neutral-model fit in meters preserves the previous size without auto-framing each pose.
  const radius=.179346594*interpolate(.75,1.05,t)*cameraClearance;heroModel.cameraOrbit=`${angle+75*pendantPose+mouseX*3*pointerGain}deg ${interpolate(tilt,90,pendantPose)}deg ${radius}m`;heroModel.style.transform=`translate(${mouseX*6*pointerGain}px,${mouseY*4*pointerGain}px) rotate(0deg)`;
+ document.documentElement.classList.toggle('past-opening',state>=0);
  const titleRect=title.getBoundingClientRect(),target=brand.getBoundingClientRect();const size=parseFloat(getComputedStyle(title).fontSize),brandSize=parseFloat(getComputedStyle(brand).fontSize);
  morph.style.left=`${interpolate(titleRect.left,target.left,t)}px`;morph.style.top=`${interpolate(titleRect.top+scrollY-openingHeight(),target.top,t)}px`;morph.style.fontSize=`${interpolate(size,brandSize,t)}px`;morph.style.letterSpacing=`${interpolate(-.065*size,-1.2,t)}px`;
  morph.hidden=state<=0;title.style.opacity=state<=0?'1':'0';heading.querySelector('.eyebrow').style.opacity=String(1-t);
  heroCopy.style.opacity=String(1-smooth(.02,.85,t));
  // Entry masks never animate during exit: fade the complete paragraph block.
  heroCopy.querySelectorAll('.line-text').forEach(line=>{if(t>.001)line.getAnimations().forEach(animation=>animation.cancel());line.style.opacity='1';line.style.transform='none'});
- heroPicker.style.opacity=String(smooth(-.25,0,state)*(1-smooth(.01,.4,state)));heroPicker.inert=state<0||state>.15;
+ heroPicker.style.opacity=String(smooth(-.25,0,state)*(1-smooth(.01,.4,state)));heroPicker.inert=Number(heroPicker.style.opacity)<.25;
  if(photoReady){const zoom=smooth(7,8,state),initialWidth=vw*(mobile?.88:.5);lifestylePhoto.style.width=`${interpolate(initialWidth,vw,zoom)}px`;lifestylePhoto.style.height=`${interpolate(initialWidth*941/1670,vh,zoom)}px`;lifestylePhoto.style.borderRadius=`${interpolate(24,0,zoom)}px`;const shade=smooth(8,9,state),text=smooth(7.75,8,state);lifestylePhoto.style.setProperty('--photo-dim',String(shade*.18));lifestylePin.style.setProperty('--slide-width',lifestylePhoto.style.width);
  lifestylePin.style.setProperty('--slide-height',lifestylePhoto.style.height);
  const activeCopy=lifestyleCopies[activeSlide];
@@ -233,7 +252,7 @@ function updateCards(state){
  phase=Math.round(state);story.dataset.slide=state<.3?'hero':String(Math.max(0,Math.round(state)-1));document.body.dataset.phase=phase;
 }
 function updateSteps(state){
- const weights=[smooth(3.25,4,state)*(1-smooth(4.15,5,state)),smooth(4.15,5,state)*(1-smooth(5.15,6,state)),smooth(5.15,6,state)];
+ const weights=[smooth(3.25,4,state)*(1-smooth(4.04,4.96,state)),smooth(4.04,4.96,state)*(1-smooth(5.04,5.96,state)),smooth(5.04,5.96,state)];
  stepPanels.forEach((panel,i)=>{const opacity=weights[i]*(1-smooth(6,7,state));panel.style.opacity=String(opacity);[...panel.children].forEach(child=>{child.style.opacity=String(opacity)});panel.style.visibility=opacity>.001?'visible':'hidden';panel.inert=opacity<.5;panel.setAttribute('aria-hidden',String(opacity<.5))});
  const selectedStep=Math.max(0,Math.min(2,Math.round(state-4)));
  workflow.dataset.step=String(selectedStep);
@@ -260,9 +279,9 @@ function syncNativeScroll(){
  const top=scrollY;
  if(top===lastScrollY)return;
  restoring=false;
- lastScrollY=top;
+ lastScrollY=top;pickerUntil=0;approachingPicker=false;
  menuTransition=null;
- openingGestureUntil=0;
+
  const layout=sceneLayout();
  let low=firstScene,high=sceneEnd();
  if(top<=0)high=low;
@@ -284,13 +303,14 @@ function writeSceneScroll(top){
  if(Math.abs(scrollY-top)>.5)window.scrollTo({top,behavior:'instant'});
  lastScrollY=scrollY;
 }
-let menuTransition=null,openingGestureUntil=0;
+let menuTransition=null, pickerUntil=0, approachingPicker=false;
 function schedulePaint(){needsPaint=true;if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){
  syncNativeScroll();
  const dt=lastFrame?Math.min(40,now-lastFrame):16;lastFrame=now;
  const distance=targetState-frameState;
- const step=motionReduced?distance:Math.sign(distance)*Math.min(Math.abs(distance)*(1-Math.exp(-dt/160)),.022*dt/16);
+ const workflowMotion=frameState>=3.3 && frameState<7;
+ const step=motionReduced?distance:Math.sign(distance)*Math.min(Math.abs(distance)*(1-Math.exp(-dt/(workflowMotion?105:160))), (workflowMotion ? .03 : .022)*dt/16);
  let state=Math.abs(distance)<.001?targetState:frameState+step,navigationScroll=null;
  if(menuTransition){
   const progress=motionReduced?1:Math.max(0,Math.min(1,(now-menuTransition.start)/(menuTransition.duration??650)));
@@ -299,6 +319,13 @@ function tick(now){
   if(menuTransition.scrollTo!==undefined)navigationScroll=interpolate(menuTransition.scrollFrom,menuTransition.scrollTo,ease);
   if(progress===1){state=targetState;menuTransition=null}
  }
+ // Pause only once per forward crossing. Wheel events cannot extend the deadline.
+ if(menuTransition || motionReduced || targetState<0){pickerUntil=0;approachingPicker=false}
+ if(approachingPicker && state>=-.006 && targetState>=0){
+  approachingPicker=false;pickerUntil=now+320;state=0;
+  targetState=Math.min(targetState,.06);
+ }
+ if(now<pickerUntil && frameState===0 && targetState>=0)state=0;
  const sceneChanged=state!==frameState;
  const dx=mouseTargetX-mouseX,dy=mouseTargetY-mouseY;
  const pointerChanged=Math.abs(dx)>.001||Math.abs(dy)>.001;
@@ -318,20 +345,19 @@ function inNativeGallery(){return photoReady&&scrollY>=lifestyleTop()-48}
 function consume(delta){
  if(inNativeGallery())return false;
  const end=controlledScrollEnd(),y=scrollY;
- const now=performance.now();
- if(delta>0&&targetState===0&&(frameState<0||now<openingGestureUntil)){
-  openingGestureUntil=now+220;
-  return true;
- }
  if(photoReady&&y>end+2)return false;
  if(y>end+innerHeight*.7)return false;
  if(y>end+25){if(delta<0){goTo(sceneEnd());return true}return false}
  if((targetState===firstScene&&frameState===firstScene&&delta<0)||(targetState===sceneEnd()&&frameState===sceneEnd()&&delta>0))return false;
- const next=Math.min(photoReady?7:sceneEnd(),targetState+Math.max(-.14,Math.min(.14,delta/900)));
- if(targetState<0&&next>=0){
-  openingGestureUntil=now+220;
-  goTo(0);
- }else goTo(next);
+ if(delta<0){pickerUntil=0;approachingPicker=false}
+ const inSteps=targetState>=3.3 && targetState<7;
+ const nearStep=inSteps && Math.abs(targetState-Math.round(targetState))<.09;
+ const travel=inSteps?(nearStep?820:620):900;
+ const limit=inSteps ? .19 : .14;
+ let next=Math.min(photoReady?7:sceneEnd(),targetState+Math.max(-limit,Math.min(limit,delta/travel)));
+ if(!motionReduced && targetState<0 && next>=-0.00001){approachingPicker=true;next=0}
+ if(delta>0 && (approachingPicker || performance.now()<pickerUntil))next=Math.min(next,.06);
+ goTo(next);
  return true;
 }
 function isDialogControl(e){return e.target instanceof Element && Boolean(e.target.closest('#CybotCookiebotDialog,#CookiebotWidget,#preise'))}
@@ -363,6 +389,7 @@ window.addEventListener('resize',()=>{
 window.addEventListener('scroll',syncNativeScroll,{passive:true});
 brand.addEventListener('click',e=>{e.preventDefault();navigateTo(firstScene)});
 document.querySelectorAll('[data-scene-target]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();navigateTo(Number(link.dataset.sceneTarget))}));
+document.querySelector('[data-showcase-link]').addEventListener('click',event=>{event.preventDefault();history.replaceState(null,'','#produkt');navigateToShowcase()});
 heroModel.addEventListener('error',()=>{document.querySelector('.story-error').hidden=false});
 
 // A small, damped response to pointer motion; disabled for touch and reduced motion.
@@ -375,16 +402,27 @@ if(!motionReduced&&matchMedia('(pointer:fine)').matches){
  document.documentElement.addEventListener('pointerleave',()=>{mouseTargetX=mouseTargetY=0;schedulePaint()});
 }
 // Duplicate visual lettering only; controls retain one accessible label.
-document.querySelectorAll('a:not(.header-brand),button:not(.menu-toggle):not([data-slide-step]),summary:not(.faq-question)').forEach(control=>{
+document.querySelectorAll('a:not(.header-brand),button:not(.menu-toggle):not([data-slide-step]),summary').forEach(control=>{
  const label=control.textContent.trim();if(!label)return;
  if(!control.hasAttribute('aria-label'))control.setAttribute('aria-label',label);
- const wrap=document.createElement('span');wrap.className='roll-label';wrap.setAttribute('aria-hidden','true');
- for(const copy of [false,true]){
-  const row=document.createElement('span');row.className=copy?'roll-row roll-copy':'roll-row roll-original';
-  [...label].forEach((letter,index)=>{const char=document.createElement('span');char.className='roll-char';char.style.setProperty('--delay',`${Math.min(index*.012,.12)}s`);char.textContent=letter===' '?'\u00a0':letter;row.append(char)});
-  wrap.append(row);
+ const content=document.createElement('span');
+ content.setAttribute('aria-hidden','true');
+ const faq=control.classList.contains('faq-question');
+ const words=faq?label.split(/\s+/):[label];
+ let offset=0;
+ for(const word of words){
+  if(offset)content.append(' ');
+  const wrap=faq?document.createElement('span'):content;
+  wrap.className='roll-label';
+  for(const copy of [false,true]){
+   const row=document.createElement('span');row.className=copy?'roll-row roll-copy':'roll-row roll-original';
+   [...word].forEach((letter,index)=>{const char=document.createElement('span');char.className='roll-char';char.style.setProperty('--delay',Math.min((offset+index)*.012,.12)+'s');char.textContent=letter===' '?'\u00a0':letter;row.append(char)});
+   wrap.append(row);
+  }
+  if(faq)content.append(wrap);
+  offset+=word.length+1;
  }
- control.replaceChildren(wrap);control.classList.add('roll-control');
+ control.replaceChildren(content);control.classList.add('roll-control');
 });
 
 const finishes={black:{name:'Schwarz',hex:'#3c3e40',metallic:.75,roughness:.58},rose:{name:'Rosé',hex:'#d3a198',metallic:.78,roughness:.52},silver:{name:'Silber',hex:null},blue:{name:'Stahlblau',hex:'#8fb8ce',metallic:.7,roughness:.55}};
@@ -430,7 +468,7 @@ document.querySelectorAll('.color-swatch').forEach(button=>button.addEventListen
 function prepareLockHighlight(){
  if(lockHighlightPromise)return lockHighlightPromise;
  lockHighlightPromise=(async()=>{
-  const image=new Image();image.src='./assets/collar-locks-source.png';await image.decode();
+  const image=new Image();image.src='./collar-locks-source.png';await image.decode();
   const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
   const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
   const pixels=context.getImageData(0,0,canvas.width,canvas.height);
