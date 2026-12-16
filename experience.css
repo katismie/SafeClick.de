@@ -3297,3 +3297,66 @@ body, .opening-stage {
 
 /* Cookie preference controls preserved from SafeClick.de */
 .cookie-control{font:inherit;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;min-height:44px;padding:6px}.cookie-control:focus-visible{outline:2px solid #237e98;outline-offset:3px}footer nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.cookie-feedback{width:min(90%,52rem);margin:12px auto;font:14px/1.5 Arial,Helvetica,sans-serif}
+
+/* Photo disclosure and pricing */
+.opening-stage.is-transitioning > .image-credit,
+.lifestyle-photo .image-credit {
+  background: #08090bd9;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 12px;
+  line-height: 1.35;
+  text-shadow: none;
+  pointer-events: none;
+}
+.opening-stage.is-transitioning > .image-credit {
+  z-index: 6;
+  top: auto;
+  bottom: max(12px,env(safe-area-inset-bottom));
+  inset-inline-end: max(12px,env(safe-area-inset-right));
+}
+.device-price-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: clamp(18px,3vw,26px);
+  border: 2px solid #237e98;
+  border-radius: 18px;
+  background: #eaf5f7;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+.device-price-card h3 {
+  margin: 0 0 4px;
+  font-size: clamp(21px,3vw,28px);
+}
+.device-price-card p { margin: 0; }
+.device-price-card .device-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.device-price strong {
+  font-size: clamp(36px,6vw,58px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.device-price span,.subscriptions-intro { color: #505863; }
+.subscriptions-title {
+  margin: 0 0 4px;
+  font-size: clamp(22px,3vw,30px);
+}
+.subscriptions-intro { margin: 0 0 16px; }
+.price-package h4 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+@media(max-width:640px) {
+  .device-price-card { align-items: flex-start; flex-direction: column; }
+}
