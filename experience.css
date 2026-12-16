@@ -2535,7 +2535,7 @@ footer.site-footer {
   }
   .opening-stage .opening-note a {
     font-size: 14px;
-    margin-left: 10px;
+    margin-left: 0;
   }
   .opening-stage.is-transitioning > .image-credit {
     top: 78px;
@@ -2560,7 +2560,7 @@ footer.site-footer {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-left: 12px;
+  margin-left: 0;
 }
 .opening-note.has-scrolled:not(:focus-within),.opening-stage:not(.is-transitioning) .opening-note {
   visibility: hidden;
