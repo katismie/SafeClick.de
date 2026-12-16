@@ -3379,3 +3379,15 @@ body, .opening-stage {
     object-position: 54% center;
   }
 }
+
+/* Align the AI disclosure with the lower corner of each photo. */
+.opening-stage.is-transitioning > .image-credit,
+.lifestyle-photo .image-credit {
+  top: auto;
+  bottom: 0;
+  inset-inline-end: 0;
+  border-radius: 0;
+  padding: 6px 11px;
+  padding-right: max(11px,env(safe-area-inset-right));
+  padding-bottom: max(6px,env(safe-area-inset-bottom));
+}
